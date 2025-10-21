@@ -1,25 +1,26 @@
-# KYC-Verification-Project
-# KYC Verification System (Aadhaar + PAN + Face Match)  
+# KYC Verification Web App
 
-Automated KYC verification tool that extracts data from Aadhaar/PAN cards using OCR, verifies DOB consistency, and performs face matching between Aadhaar photo and live selfie.  
+A FastAPI-based web service and minimal UI for Aadhaar/PAN OCR and live selfie face match using `insightface`.
 
-## Features  
-- **Aadhaar OCR**: Extracts name, DOB, gender, and Aadhaar number.  
-- **PAN OCR**: Extracts name, DOB, and PAN number.  
-- **DOB Verification**: Cross-checks dates between Aadhaar and PAN.  
-- **Face Matching**: Uses `insightface` to compare Aadhaar photo with selfie.  
-- **JSON Export**: Saves extracted data to structured files.  
+## Run locally
 
-## Tech Stack  
-- Python 3.x  
-- OpenCV (`cv2`) for image processing  
-- Tesseract OCR (`pytesseract`) for text extraction  
-- `insightface` for face recognition  
-- Tkinter for GUI  
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+```
 
-## Setup
-1. Install dependencies:
-   ```bash
-   pip install -r requirements.txt
+## Run with Docker
 
+```bash
+docker build -t kyc-app .
+docker run --rm -p 8000:8000 -v $(pwd)/storage:/app/storage kyc-app
+```
 
+## Endpoints
+- `POST /files/upload` – upload a file, returns path under `storage/`
+- `POST /kyc/verify` – body: `{ aadhaar_image_path, pan_image_path, selfie_image_path }`
+
+## Notes
+- This project uses OpenCV headless build for server environments.
+- Tesseract OCR must be installed on the system and in PATH.
