@@ -4,6 +4,9 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from fastapi import Request
 from sqlalchemy.orm import Session
+import time
+import os
+from sqlalchemy.exc import OperationalError
 from app.core.db import engine, Base
 from app.routers import kyc, files
 
@@ -30,5 +33,17 @@ def root(request: Request):
 
 @app.on_event("startup")
 def on_startup():
-    # Create tables if not exist
+    # Ensure DB is reachable (for MySQL in containers) and create tables
+    max_attempts = int(os.getenv("DB_STARTUP_MAX_ATTEMPTS", "20"))
+    delay_seconds = float(os.getenv("DB_STARTUP_DELAY_SECONDS", "1.5"))
+    attempts = 0
+    while attempts < max_attempts:
+        try:
+            with engine.connect() as conn:
+                # Use SQLAlchemy 2.0 API to run a simple connectivity check
+                conn.exec_driver_sql("SELECT 1")
+            break
+        except OperationalError:
+            attempts += 1
+            time.sleep(delay_seconds)
     Base.metadata.create_all(bind=engine)

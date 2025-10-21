@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kyc-app
+  labels:
+    app: kyc-app
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: kyc-app
+  template:
+    metadata:
+      labels:
+        app: kyc-app
+    spec:
+      containers:
+        - name: kyc-app
+          image: ghcr.io/OWNER/kyc-app:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8000
+          env:
+            - name: PORT
+              value: "8000"
+            - name: WEB_CONCURRENCY
+              value: "2"
+            - name: STORAGE_DIR
+              value: /app/storage
+          volumeMounts:
+            - name: storage
+              mountPath: /app/storage
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 20
+      volumes:
+        - name: storage
+          emptyDir: {}
