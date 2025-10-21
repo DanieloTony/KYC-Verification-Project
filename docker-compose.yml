@@ -1,0 +1,24 @@
+version: "3.9"
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: kyc-verification-api:latest
+    container_name: kyc-api
+    ports:
+      - "8000:8000"
+    environment:
+      - PYTHONUNBUFFERED=1
+      - TZ=UTC
+    volumes:
+      - ./storage:/app/storage
+      - ./kyc.db:/app/kyc.db
+      - ./templates:/app/templates:ro
+      - ./static:/app/static:ro
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 4g
+    restart: unless-stopped
