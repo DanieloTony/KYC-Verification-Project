@@ -1,14 +1,42 @@
 version: '3.9'
 services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: example-root
+      MYSQL_DATABASE: kyc
+      MYSQL_USER: kyc
+      MYSQL_PASSWORD: example-pass
+    ports:
+      - "3306:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - dbdata:/var/lib/mysql
+
   kyc-app:
     build: .
     image: kyc-app:local
+    depends_on:
+      db:
+        condition: service_healthy
     ports:
       - "8000:8000"
     environment:
       - PORT=8000
       - WEB_CONCURRENCY=2
       - STORAGE_DIR=/app/storage
+      - DATABASE_URL=mysql+pymysql://kyc:example-pass@db:3306/kyc
+      - DB_POOL_SIZE=5
+      - DB_MAX_OVERFLOW=10
+      - DB_POOL_RECYCLE=280
     volumes:
       - ./storage:/app/storage
     restart: unless-stopped
+
+volumes:
+  dbdata:
