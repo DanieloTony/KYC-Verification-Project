@@ -40,7 +40,8 @@ def on_startup():
     while attempts < max_attempts:
         try:
             with engine.connect() as conn:
-                conn.execute("SELECT 1")
+                # Use SQLAlchemy 2.0 API to run a simple connectivity check
+                conn.exec_driver_sql("SELECT 1")
             break
         except OperationalError:
             attempts += 1
