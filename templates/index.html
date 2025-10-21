@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KYC Verification</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="container">
+    <h1>KYC Verification</h1>
+    <form id="upload-form">
+      <div class="field">
+        <label>Aadhaar Image</label>
+        <input type="file" id="aadhaar" accept="image/*" required />
+      </div>
+      <div class="field">
+        <label>PAN Image</label>
+        <input type="file" id="pan" accept="image/*" required />
+      </div>
+      <div class="field">
+        <label>Selfie Image</label>
+        <input type="file" id="selfie" accept="image/*" required />
+      </div>
+      <button type="submit">Verify</button>
+    </form>
+
+    <pre id="result"></pre>
+  </div>
+
+  <script>
+    async function uploadFile(file) {
+      const form = new FormData();
+      form.append('file', file);
+      const res = await fetch('/files/upload', { method: 'POST', body: form });
+      if (!res.ok) throw new Error('Upload failed');
+      return res.json();
+    }
+
+    document.getElementById('upload-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const resultEl = document.getElementById('result');
+      resultEl.textContent = 'Uploading...';
+
+      try {
+        const [aadhaarRes, panRes, selfieRes] = await Promise.all([
+          uploadFile(document.getElementById('aadhaar').files[0]),
+          uploadFile(document.getElementById('pan').files[0]),
+          uploadFile(document.getElementById('selfie').files[0]),
+        ]);
+
+        resultEl.textContent = 'Verifying...';
+        const verifyRes = await fetch('/kyc/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            aadhaar_image_path: aadhaarRes.path,
+            pan_image_path: panRes.path,
+            selfie_image_path: selfieRes.path,
+          }),
+        });
+
+        const data = await verifyRes.json();
+        resultEl.textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        resultEl.textContent = 'Error: ' + err.message;
+      }
+    });
+  </script>
+</body>
+</html>
